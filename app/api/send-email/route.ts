@@ -4,6 +4,7 @@ type Body = {
   to?: string;
   subject?: string;
   text?: string;
+  html?: string;
 };
 
 function clampText(input: string, maxLen: number) {
@@ -17,10 +18,13 @@ export async function POST(request: Request) {
   const to = String(body.to ?? "").trim();
   const subject = clampText(String(body.subject ?? ""), 160);
   const text = String(body.text ?? "");
+  const html = String(body.html ?? "").trim();
 
   if (!to) return Response.json({ error: "Destinataire manquant." }, { status: 400 });
   if (!subject) return Response.json({ error: "Sujet manquant." }, { status: 400 });
-  if (!text.trim()) return Response.json({ error: "Corps du message manquant." }, { status: 400 });
+  if (!text.trim() && !html) {
+    return Response.json({ error: "Corps du message manquant." }, { status: 400 });
+  }
 
   const host = process.env.SMTP_HOST;
   const port = Number(process.env.SMTP_PORT || "587");
@@ -28,7 +32,7 @@ export async function POST(request: Request) {
   const pass = process.env.SMTP_PASS;
   const from = process.env.SMTP_FROM || user;
 
-  if (!host || !user || !pass || !from) {
+  if (!host || !from) {
     return Response.json(
       {
         error:
@@ -42,8 +46,8 @@ export async function POST(request: Request) {
   const transporter = nodemailer.createTransport({
     host,
     port,
-    secure: port === 465,
-    auth: { user, pass },
+    secure: false,
+    ...(user && pass ? { auth: { user, pass } } : {}),
   });
 
   try {
@@ -51,7 +55,8 @@ export async function POST(request: Request) {
       from,
       to,
       subject,
-      text,
+      ...(text.trim() ? { text } : {}),
+      ...(html ? { html } : {}),
     });
     return Response.json({ ok: true }, { status: 200 });
   } catch {

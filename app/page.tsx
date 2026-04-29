@@ -200,6 +200,113 @@ function formatPermanencesEmailBody() {
   return lines.join("\n");
 }
 
+function escapeHtml(s: string) {
+  return String(s)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#039;");
+}
+
+function formatPermanencesEmailHtml() {
+  const cfg = permanencesGironde as unknown as PermanencesConfig;
+  const title = String(cfg?.title ?? "Permanences");
+  const updatedAt = String(cfg?.updatedAt ?? "");
+  const contactEmail = String(cfg?.contact?.email ?? "");
+  const contactPhone = String(cfg?.contact?.phone ?? "");
+
+  const cards = (cfg?.items ?? [])
+    .map((it) => {
+      const schedule = (it.schedule ?? [])
+        .map(
+          (s) => `
+          <tr>
+            <td style="padding:10px 12px;border-top:1px solid rgba(0,0,0,0.08);font-weight:700;color:#111827;">
+              ${escapeHtml(s.weekday)}
+            </td>
+            <td style="padding:10px 12px;border-top:1px solid rgba(0,0,0,0.08);color:#111827;">
+              ${escapeHtml(s.time)}
+            </td>
+          </tr>`
+        )
+        .join("");
+
+      return `
+      <div style="margin:14px 0;padding:16px;border:1px solid rgba(0,0,0,0.08);border-radius:18px;background:#ffffff;">
+        <div style="font-size:16px;font-weight:800;color:#111827;">
+          ${escapeHtml(it.city)} — ${escapeHtml(it.place)}
+        </div>
+        ${
+          it.address
+            ? `<div style="margin-top:6px;color:#374151;font-size:13px;">${escapeHtml(it.address)}</div>`
+            : ""
+        }
+        <table style="margin-top:10px;width:100%;border-collapse:separate;border-spacing:0;border:1px solid rgba(0,0,0,0.06);border-radius:14px;overflow:hidden;">
+          <tbody>
+            ${schedule}
+          </tbody>
+        </table>
+        ${
+          it.notes
+            ? `<div style="margin-top:10px;padding:10px 12px;border-radius:14px;background:rgba(225,29,72,0.06);color:#374151;font-size:13px;"><strong style="color:#111827;">Info :</strong> ${escapeHtml(it.notes)}</div>`
+            : ""
+        }
+      </div>`;
+    })
+    .join("");
+
+  const contactBlock =
+    contactEmail || contactPhone
+      ? `
+      <div style="margin-top:14px;padding:14px;border:1px solid rgba(0,0,0,0.08);border-radius:18px;background:#fff;">
+        <div style="font-weight:800;color:#111827;margin-bottom:8px;">Contact</div>
+        ${
+          contactEmail
+            ? `<div style="font-size:13px;color:#374151;"><strong style="color:#111827;">E‑mail :</strong> ${escapeHtml(contactEmail)}</div>`
+            : ""
+        }
+        ${
+          contactPhone
+            ? `<div style="font-size:13px;color:#374151;margin-top:6px;"><strong style="color:#111827;">Téléphone :</strong> ${escapeHtml(contactPhone)}</div>`
+            : ""
+        }
+      </div>`
+      : "";
+
+  return `
+  <div style="background:#f9fafb;padding:22px 0;">
+    <div style="max-width:640px;margin:0 auto;padding:0 16px;">
+      <div style="padding:18px;border-radius:22px;background:linear-gradient(135deg,#e11d48,#dc2626);color:white;">
+        <div style="font-size:12px;opacity:0.9;font-weight:700;letter-spacing:0.02em;">StandTalk</div>
+        <div style="font-size:20px;font-weight:900;line-height:1.2;margin-top:6px;">${escapeHtml(
+          title
+        )}</div>
+        ${
+          updatedAt
+            ? `<div style="margin-top:6px;font-size:12px;opacity:0.92;">Mise à jour : ${escapeHtml(updatedAt)}</div>`
+            : ""
+        }
+      </div>
+
+      <div style="margin-top:14px;color:#111827;font-size:14px;line-height:1.55;">
+        ${escapeHtml(String(cfg?.email?.intro ?? "Bonjour,"))?.replaceAll("\n", "<br/>")}
+      </div>
+
+      ${cards}
+      ${contactBlock}
+
+      <div style="margin-top:16px;color:#374151;font-size:13px;line-height:1.55;">
+        ${escapeHtml(String(cfg?.email?.outro ?? "Bonne journée."))?.replaceAll("\n", "<br/>")}
+      </div>
+
+      <div style="margin-top:14px;color:#9ca3af;font-size:11px;">
+        Message généré automatiquement.
+      </div>
+    </div>
+  </div>`;
+}
+
 async function sendPermanencesEmail(to: string): Promise<{ ok: true } | { ok: false; error: string }> {
   const cfg = permanencesGironde as unknown as PermanencesConfig;
   const cleanTo = String(to ?? "").trim();
@@ -207,11 +314,12 @@ async function sendPermanencesEmail(to: string): Promise<{ ok: true } | { ok: fa
 
   const subject = String(cfg?.email?.subject ?? "Permanences");
   const body = formatPermanencesEmailBody();
+  const html = formatPermanencesEmailHtml();
 
   const res = await fetch("/api/send-email", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ to: cleanTo, subject, text: body }),
+    body: JSON.stringify({ to: cleanTo, subject, text: body, html }),
   }).catch(() => null);
 
   if (!res) return { ok: false, error: "Impossible de contacter le serveur." };
@@ -622,8 +730,22 @@ export default function Home() {
     setHydrated(true);
   }, []);
 
+  useEffect(() => {
+    // Follow system theme, without exposing settings UI.
+    const root = document.documentElement;
+    const media = window.matchMedia?.("(prefers-color-scheme: dark)");
+    const apply = () => {
+      const isDark = Boolean(media?.matches);
+      root.setAttribute("data-theme", isDark ? "dark" : "light");
+    };
+    apply();
+    media?.addEventListener?.("change", apply);
+    return () => media?.removeEventListener?.("change", apply);
+  }, []);
+
   const stt = useSpeechToText();
   const permanencesCfg = permanencesGironde as unknown as PermanencesConfig;
+  const appVersion = (process.env.NEXT_PUBLIC_APP_VERSION ?? "").trim();
 
   const [threads, setThreads] = useLocalStorageState<ConversationThread[]>(
     "standtalk.threads.v1",
@@ -823,24 +945,24 @@ export default function Home() {
 
   if (!hydrated) {
     return (
-      <div className="h-[100dvh] overflow-hidden bg-[#060810] text-white grid place-items-center">
+      <div className="h-[100dvh] overflow-hidden bg-[color:var(--background)] text-[color:var(--foreground)] grid place-items-center">
         <div className="pointer-events-none fixed inset-0 -z-10">
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_12%_-12%,rgba(248,113,113,0.22),transparent_44%),radial-gradient(circle_at_92%_8%,rgba(251,113,133,0.20),transparent_48%),radial-gradient(circle_at_55%_120%,rgba(14,165,233,0.10),transparent_55%)]" />
+          <div className="absolute inset-0 bg-[radial-gradient(circle_at_12%_-12%,var(--glow-1),transparent_44%),radial-gradient(circle_at_92%_8%,var(--glow-2),transparent_48%),radial-gradient(circle_at_55%_120%,var(--glow-3),transparent_55%)]" />
           <div className="absolute inset-0 opacity-[0.18] [background-image:linear-gradient(to_right,rgba(255,255,255,0.08)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.08)_1px,transparent_1px)] [background-size:28px_28px]" />
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,rgba(0,0,0,0.0),rgba(0,0,0,0.50))]" />
         </div>
 
         <div className="w-full max-w-sm px-6">
-          <div className="rounded-[28px] border border-white/10 bg-white/6 backdrop-blur-2xl p-5 shadow-[0_18px_70px_rgba(0,0,0,0.55)]">
+          <div className="rounded-[28px] border border-[color:var(--border)] bg-[color:var(--surface)]/80 backdrop-blur-2xl p-5 shadow-[0_18px_70px_rgba(0,0,0,0.25)]">
             <div className="flex items-center gap-3">
               <div className="h-11 w-11 rounded-2xl bg-[linear-gradient(135deg,var(--accent-2),var(--accent))] ring-1 ring-white/10 shadow-[0_18px_60px_rgba(0,0,0,0.25)] flex items-center justify-center shrink-0">
                 <Icon name="spark" className="h-5 w-5 text-white/95" />
               </div>
               <div className="min-w-0">
-                <div className="text-sm font-semibold tracking-tight text-white truncate">
+                <div className="text-sm font-semibold tracking-tight truncate">
                   StandTalk
                 </div>
-                <div className="text-xs text-white/55 truncate">Chargement…</div>
+                <div className="text-xs text-[color:var(--muted)] truncate">Chargement…</div>
               </div>
             </div>
 
@@ -856,29 +978,29 @@ export default function Home() {
   }
 
   return (
-    <div className="h-[100dvh] overflow-hidden bg-[#060810] text-white">
+    <div className="h-[100dvh] overflow-hidden bg-[color:var(--background)] text-[color:var(--foreground)]">
       <div className="pointer-events-none fixed inset-0 -z-10">
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_12%_-12%,rgba(248,113,113,0.22),transparent_44%),radial-gradient(circle_at_92%_8%,rgba(251,113,133,0.20),transparent_48%),radial-gradient(circle_at_55%_120%,rgba(14,165,233,0.10),transparent_55%)]" />
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_12%_-12%,var(--glow-1),transparent_44%),radial-gradient(circle_at_92%_8%,var(--glow-2),transparent_48%),radial-gradient(circle_at_55%_120%,var(--glow-3),transparent_55%)]" />
         <div className="absolute inset-0 opacity-[0.18] [background-image:linear-gradient(to_right,rgba(255,255,255,0.08)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.08)_1px,transparent_1px)] [background-size:28px_28px]" />
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,rgba(0,0,0,0.0),rgba(0,0,0,0.50))]" />
       </div>
 
       <div className="h-[100dvh] min-h-0 grid grid-cols-1 lg:grid-cols-[360px_1fr] xl:grid-cols-[360px_1fr_420px]">
-        <aside className="hidden lg:flex flex-col min-h-0 border-r border-white/10 bg-white/5 backdrop-blur-2xl">
-          <div className="px-4 py-4 border-b border-white/10">
+        <aside className="hidden lg:flex flex-col min-h-0 border-r border-[color:var(--border)] bg-[color:var(--surface)]/70 backdrop-blur-2xl">
+          <div className="px-4 py-4 border-b border-[color:var(--border)]">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-3 min-w-0">
                 <div className="h-11 w-11 rounded-2xl bg-[linear-gradient(135deg,var(--accent-2),var(--accent))] ring-1 ring-white/10 shadow-[0_18px_60px_rgba(0,0,0,0.28)] flex items-center justify-center shrink-0">
                   <Icon name="spark" className="h-5 w-5 text-white/95" />
                 </div>
                 <div className="min-w-0">
-                  <div className="text-sm font-semibold tracking-tight text-white truncate">
+                  <div className="text-sm font-semibold tracking-tight truncate">
                     StandTalk
-                    <span className="ml-2 text-xs font-semibold text-white/60">
+                    <span className="ml-2 text-xs font-semibold text-[color:var(--muted)]">
                       • Planning familial
                     </span>
                   </div>
-                  <div className="text-xs text-white/55 truncate">
+                  <div className="text-xs text-[color:var(--muted)] truncate">
                     Conversations • suggestions assistées
                   </div>
                 </div>
@@ -898,7 +1020,7 @@ export default function Home() {
             <div className="mt-3">
               <button
                 onClick={() => setPermanencesOpen(true)}
-                className="w-full h-11 rounded-2xl border border-white/10 bg-white/5 text-sm font-semibold text-white hover:bg-white/10 inline-flex items-center justify-center gap-2"
+                className="w-full h-11 rounded-2xl border border-[color:var(--border)] bg-[color:var(--surface-2)] text-sm font-semibold hover:opacity-95 inline-flex items-center justify-center gap-2"
               >
                 <Icon name="calendar" className="h-4 w-4" />
                 Permanences
@@ -909,13 +1031,13 @@ export default function Home() {
               <div className="relative">
                 <Icon
                   name="search"
-                  className="h-4 w-4 text-white/55 absolute left-3 top-1/2 -translate-y-1/2"
+                  className="h-4 w-4 text-[color:var(--muted)] absolute left-3 top-1/2 -translate-y-1/2"
                 />
                 <input
                   value={threadQuery}
                   onChange={(e) => setThreadQuery(e.target.value)}
                   placeholder="Rechercher une conversation…"
-                  className="h-11 w-full rounded-2xl border border-white/10 bg-black/25 pl-10 pr-3 text-sm text-white placeholder:text-white/35"
+                  className="h-11 w-full rounded-2xl border border-[color:var(--border)] bg-[color:var(--surface-2)] pl-10 pr-3 text-sm placeholder:text-[color:var(--muted)] focus:outline-none focus-visible:ring-4 focus-visible:ring-[color:var(--focus)]"
                 />
               </div>
             </div>
@@ -935,31 +1057,44 @@ export default function Home() {
                       setSuggestions([]);
                       setSuggestionsSource("");
                     }}
-                    className={`w-full rounded-3xl border px-3 py-3 text-left transition-colors ${
+                    className={`group w-full rounded-3xl border px-3 py-3 text-left transition-colors ${
                       active
-                        ? "border-white/20 bg-white/10"
-                        : "border-white/10 bg-white/5 hover:bg-white/10"
+                        ? "border-[color:var(--accent)]/35 bg-[color:var(--surface-2)]"
+                        : "border-[color:var(--border)] bg-[color:var(--surface)]/55 hover:bg-[color:var(--surface-2)]"
                     }`}
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <div className="text-sm font-semibold text-white truncate">
-                          {t.topicHint?.trim() ? clampText(t.topicHint, 34) : "Conversation"}
-                        </div>
-                        <div className="text-xs text-white/55">
-                          {formatDateTime(t.updatedAt)}
+                        <div className="flex items-center gap-2 min-w-0">
+                          <div
+                            className={`h-8 w-8 rounded-2xl grid place-items-center border ${
+                              active
+                                ? "border-[color:var(--accent)]/35 bg-[linear-gradient(135deg,var(--accent-2),var(--accent))] text-white"
+                                : "border-[color:var(--border)] bg-[color:var(--surface-2)] text-[color:var(--foreground)]"
+                            }`}
+                          >
+                            <Icon name="chat" className="h-4 w-4" />
+                          </div>
+                          <div className="min-w-0">
+                            <div className="text-sm font-semibold truncate">
+                              {t.topicHint?.trim() ? clampText(t.topicHint, 34) : "Conversation"}
+                            </div>
+                            <div className="text-xs text-[color:var(--muted)]">
+                              {formatDateTime(t.updatedAt)}
+                            </div>
+                          </div>
                         </div>
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
-                        <div className="h-6 min-w-6 px-2 rounded-full border border-white/10 bg-black/30 text-[11px] font-semibold text-white/70 inline-flex items-center justify-center">
+                        <div className="h-6 min-w-6 px-2 rounded-full border border-[color:var(--border)] bg-[color:var(--surface-2)] text-[11px] font-semibold text-[color:var(--muted)] inline-flex items-center justify-center">
                           {t.messages.length}
                         </div>
                       </div>
                     </div>
-                    <div className="mt-2 text-[11px] text-white/55 truncate">
+                    <div className="mt-2 text-[11px] text-[color:var(--muted)] truncate">
                       {kws.length ? kws.join(" · ") : "—"}
                     </div>
-                    <div className="mt-2 text-sm font-semibold text-white/90 line-clamp-2">
+                    <div className="mt-2 text-sm font-semibold text-[color:var(--foreground)]/90 line-clamp-2">
                       {last ? clampText(last, 80) : "Aucun message"}
                     </div>
                   </button>
@@ -967,46 +1102,58 @@ export default function Home() {
               })}
 
               {!filteredThreads.length ? (
-                <div className="rounded-3xl border border-white/10 bg-white/5 p-4 text-sm text-white/60">
+                <div className="rounded-3xl border border-[color:var(--border)] bg-[color:var(--surface)]/60 p-4 text-sm text-[color:var(--muted)]">
                   Aucun résultat. Essayez un autre mot-clé.
                 </div>
               ) : null}
             </div>
           </div>
 
-          <div className="p-3 border-t border-white/10">
-            <div className="text-[11px] text-white/55">
-              Les conversations sont stockées en local (démo stand).
+          <div className="p-3 border-t border-[color:var(--border)]">
+            <div className="text-[11px] text-[color:var(--muted)]">
+              Les conversations sont seulement stockées en local
             </div>
           </div>
         </aside>
 
-        <main className="flex flex-col min-w-0 min-h-0 overflow-hidden text-white">
-          <header className="shrink-0 border-b border-white/10 bg-white/5 backdrop-blur-2xl">
+        <main className="flex flex-col min-w-0 min-h-0 overflow-hidden">
+          <header className="shrink-0 border-b border-[color:var(--border)] bg-[color:var(--surface)]/70 backdrop-blur-2xl">
             <div className="px-4 py-3 flex items-center justify-between gap-3">
               <div className="flex items-center gap-3 min-w-0">
                 <button
                   onClick={() => setThreadsOpen(true)}
-                  className="lg:hidden h-10 w-10 rounded-2xl border border-white/10 bg-white/5 hover:bg-white/10 grid place-items-center"
+                  className="lg:hidden h-10 w-10 rounded-2xl border border-[color:var(--border)] bg-[color:var(--surface-2)] hover:opacity-95 grid place-items-center"
                   aria-label="Conversations"
                 >
-                  <Icon name="list" className="h-4 w-4 text-white/85" />
+                  <Icon name="list" className="h-4 w-4" />
                 </button>
                 <div className="min-w-0">
-                  <div className="text-sm font-semibold text-white truncate">{activeTitle}</div>
-                  <div className="text-xs text-white/55 truncate">
+                  <div className="text-sm font-semibold truncate">{activeTitle}</div>
+                  <div className="text-xs text-[color:var(--muted)] truncate">
                     {messages.length ? `${messages.length} messages` : "Aucun message"}
                   </div>
                 </div>
               </div>
 
               <div className="flex items-center gap-2">
+                {appVersion ? (
+                  <div className="hidden sm:inline-flex h-10 items-center rounded-2xl border border-[color:var(--border)] bg-[color:var(--surface-2)] px-3 text-xs font-semibold text-[color:var(--muted)]">
+                    v{appVersion}
+                  </div>
+                ) : null}
                 <button
                   onClick={() => setAssistOpen(true)}
-                  className="xl:hidden h-10 rounded-2xl border border-white/10 bg-white/5 px-3 text-sm font-semibold text-white hover:bg-white/10 inline-flex items-center gap-2"
+                  className="xl:hidden h-10 rounded-2xl border border-[color:var(--border)] bg-[color:var(--surface-2)] px-3 text-sm font-semibold hover:opacity-95 inline-flex items-center gap-2"
                 >
                   <Icon name="bolt" className="h-4 w-4" />
                   <span className="hidden sm:inline">Assistance</span>
+                </button>
+                <button
+                  onClick={() => setPermanencesOpen(true)}
+                  className="lg:hidden h-10 rounded-2xl border border-[color:var(--border)] bg-[color:var(--surface-2)] px-3 text-sm font-semibold hover:opacity-95 inline-flex items-center gap-2"
+                >
+                  <Icon name="calendar" className="h-4 w-4" />
+                  <span className="hidden sm:inline">Permanences</span>
                 </button>
               </div>
             </div>
@@ -1016,32 +1163,45 @@ export default function Home() {
             <div className="h-full min-h-0 flex flex-col">
               <div className="px-4 md:px-6 pt-4">
                 <label className="flex flex-col gap-1">
-                  <span className="text-[11px] font-semibold text-white/55">
+                  <span className="text-[11px] font-semibold text-[color:var(--muted)]">
                     Thématique (pour les suggestions)
                   </span>
-                  <select
-                    value={activeThread?.topicHint ?? ""}
-                    onChange={(e) => {
-                      const v = String(e.target.value || "");
-                      if (!activeThread) return;
-                      updateActiveThread((t) => ({
-                        ...t,
-                        updatedAt: Date.now(),
-                        topicHint: v,
-                      }));
-                      setSuggestions([]);
-                      setSuggestionsSource("");
-                      void refreshSuggestionsFor(v);
-                    }}
-                    className="h-11 rounded-2xl border border-white/10 bg-black/25 px-3 text-sm text-white"
-                  >
-                    <option value="">Choisir…</option>
-                    {themes.map((th) => (
-                      <option key={th.id} value={th.id}>
-                        {th.label}
-                      </option>
-                    ))}
-                  </select>
+                  <div className="relative">
+                    <select
+                      value={activeThread?.topicHint ?? ""}
+                      onChange={(e) => {
+                        const v = String(e.target.value || "");
+                        if (!activeThread) return;
+                        updateActiveThread((t) => ({
+                          ...t,
+                          updatedAt: Date.now(),
+                          topicHint: v,
+                        }));
+                        setSuggestions([]);
+                        setSuggestionsSource("");
+                        void refreshSuggestionsFor(v);
+                      }}
+                      className="h-11 w-full appearance-none rounded-2xl border border-[color:var(--border)] bg-[color:var(--surface)]/60 px-3 pr-10 text-sm focus:outline-none focus-visible:ring-4 focus-visible:ring-[color:var(--focus)]"
+                    >
+                      <option value="">Choisir…</option>
+                      {themes.map((th) => (
+                        <option key={th.id} value={th.id}>
+                          {th.label}
+                        </option>
+                      ))}
+                    </select>
+                    <div className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[color:var(--muted)]">
+                      <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <path
+                          d="M6 9l6 6 6-6"
+                          stroke="currentColor"
+                          strokeWidth="1.8"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      </svg>
+                    </div>
+                  </div>
                 </label>
               </div>
 
@@ -1058,7 +1218,7 @@ export default function Home() {
                           }`}
                         >
                           {isVisitor ? (
-                            <div className="h-9 w-9 rounded-2xl bg-white/10 border border-white/10 grid place-items-center text-xs font-bold text-white/85">
+                            <div className="h-9 w-9 rounded-2xl bg-[color:var(--surface-2)] border border-[color:var(--border)] grid place-items-center text-xs font-bold">
                               V
                             </div>
                           ) : null}
@@ -1066,31 +1226,31 @@ export default function Home() {
                           <div
                             className={`max-w-[92%] sm:max-w-[78%] rounded-[24px] px-4 py-3 border shadow-sm ${
                               isVisitor
-                                ? "bg-white/8 border-white/10"
+                                ? "bg-[color:var(--surface)]/65 border-[color:var(--border)]"
                                 : "bg-[linear-gradient(135deg,var(--accent-2),var(--accent))] border-transparent"
                             }`}
                           >
                             <div className="flex items-center justify-between gap-3">
                               <div className={`text-[11px] font-semibold ${
-                                isVisitor ? "text-white/55" : "text-white/85"
+                                isVisitor ? "text-[color:var(--muted)]" : "text-white/90"
                               }`}>
-                                {isVisitor ? "Visiteur" : "Équipe"}
+                                {isVisitor ? "Visiteur(e)" : "Équipe PF"}
                               </div>
                               <div className={`text-[11px] ${
-                                isVisitor ? "text-white/45" : "text-white/80"
+                                isVisitor ? "text-[color:var(--muted)]" : "text-white/80"
                               }`}>
                                 {formatDateTime(m.ts)}
                               </div>
                             </div>
                             <div className={`mt-1 whitespace-pre-wrap break-words text-[15px] leading-relaxed ${
-                              isVisitor ? "text-white/95 font-medium" : "text-white font-semibold"
+                              isVisitor ? "text-[color:var(--foreground)] font-medium" : "text-white font-semibold"
                             }`}>
                               {m.text}
                             </div>
                           </div>
 
                           {!isVisitor ? (
-                            <div className="h-9 w-9 rounded-2xl bg-[linear-gradient(135deg,rgba(96,165,250,0.25),rgba(167,139,250,0.25))] border border-white/10 grid place-items-center text-xs font-bold text-white/85">
+                            <div className="h-9 w-9 rounded-2xl bg-[linear-gradient(135deg,var(--accent-2),var(--accent))] border border-white/10 grid place-items-center text-xs font-bold text-white">
                               E
                             </div>
                           ) : null}
@@ -1098,7 +1258,7 @@ export default function Home() {
                       );
                     })
                   ) : (
-                    <div className="rounded-3xl border border-white/10 bg-white/5 p-4 text-sm text-white/60">
+                    <div className="rounded-3xl border border-[color:var(--border)] bg-[color:var(--surface)]/60 p-4 text-sm text-[color:var(--muted)]">
                       Démarre la discussion: le visiteur tape, l’équipe peut parler (micro) ou
                       cliquer une suggestion.
                     </div>
@@ -1108,13 +1268,13 @@ export default function Home() {
               </div>
 
               <div className="shrink-0 px-4 md:px-6 pb-5">
-                <div className="rounded-[28px] border border-white/10 bg-white/6 backdrop-blur-2xl shadow-[0_18px_70px_rgba(0,0,0,0.55)] p-3 ring-1 ring-white/10">
+                <div className="rounded-[28px] border border-[color:var(--border)] bg-[color:var(--surface)]/70 backdrop-blur-2xl shadow-[0_18px_70px_rgba(0,0,0,0.25)] p-3 ring-1 ring-black/5">
                   <div className="flex flex-col gap-3 overflow-hidden">
                     <div className="flex-1 min-w-0">
                       <textarea
                         value={composer}
                         onChange={(e) => setComposer(e.target.value)}
-                        className="w-full min-h-[54px] max-h-[140px] rounded-[22px] border border-white/10 bg-black/25 px-4 py-3 text-[15px] font-semibold text-white placeholder:text-white/35"
+                        className="w-full min-h-[54px] max-h-[140px] rounded-[22px] border border-[color:var(--border)] bg-[color:var(--surface-2)] px-4 py-3 text-[15px] font-semibold placeholder:text-[color:var(--muted)] focus:outline-none focus-visible:ring-4 focus-visible:ring-[color:var(--focus)]"
                         placeholder="Écrire un message…"
                       />
                     </div>
@@ -1122,17 +1282,16 @@ export default function Home() {
                     <div className="w-full grid grid-cols-1 sm:grid-cols-2 gap-2">
                       <button
                         onClick={() => void send("visitor", composer)}
-                        className="h-12 rounded-[20px] border border-white/10 bg-white/5 font-semibold text-sm text-white shadow-sm hover:bg-white/10 inline-flex items-center justify-center gap-3 px-4"
+                        className="h-12 rounded-[20px] border border-[color:var(--border)] bg-[color:var(--surface-2)] font-semibold text-sm shadow-sm hover:opacity-95 inline-flex items-center justify-center gap-3 px-4"
                         disabled={!composer.trim()}
                       >
-                        <span className="h-8 w-8 rounded-2xl border border-white/10 bg-black/20 grid place-items-center text-xs font-bold">
+                        <span className="h-8 w-8 rounded-2xl border border-[color:var(--border)] bg-[color:var(--surface)] grid place-items-center text-xs font-bold">
                           V
                         </span>
                         <span className="flex flex-col items-start leading-tight">
-                          <span className="text-sm font-semibold">Envoyer (visiteur)</span>
-                          <span className="text-[11px] text-white/60">Simuler un message entrant</span>
+                          <span className="text-sm font-semibold">Envoyer visiteur(e)</span>
                         </span>
-                        <span className="ml-auto h-8 w-8 rounded-2xl border border-white/10 bg-black/20 grid place-items-center">
+                        <span className="ml-auto h-8 w-8 rounded-2xl border border-[color:var(--border)] bg-[color:var(--surface)] grid place-items-center">
                           <Icon name="send" className="h-4 w-4" />
                         </span>
                       </button>
@@ -1145,8 +1304,7 @@ export default function Home() {
                           E
                         </span>
                         <span className="flex flex-col items-start leading-tight">
-                          <span className="text-sm font-semibold">Envoyer (équipe)</span>
-                          <span className="text-[11px] text-white/85">Déclenche les suggestions</span>
+                          <span className="text-sm font-semibold">Envoyer équipe PF</span>
                         </span>
                         <span className="ml-auto h-8 w-8 rounded-2xl bg-white/10 border border-white/10 grid place-items-center">
                           <Icon name="send" className="h-4 w-4" />
@@ -1304,8 +1462,7 @@ export default function Home() {
           </div>
 
           <footer className="shrink-0 border-t border-white/10 px-4 py-3 text-[11px] text-white/55">
-            Pour limiter les appels IA: suggestions à l’envoi (anti-spam) + cache 2 min. Sans clé
-            OpenAI, le mode mock reste utilisable.
+            Les suggestions sont mockées donc ne seront pas forcément adaptées spécifiquement à la conversation
           </footer>
         </aside>
       </div>
@@ -1346,10 +1503,15 @@ export default function Home() {
                         setPermanencesEmailBusy(false);
                       }
                     }}
-                    className="h-10 rounded-2xl bg-[linear-gradient(135deg,var(--accent-2),var(--accent))] px-3 text-sm font-semibold text-white shadow-sm ring-1 ring-black/10 disabled:opacity-60"
+                    className="h-10 rounded-2xl bg-[linear-gradient(135deg,var(--accent-2),var(--accent))] px-3 text-sm font-semibold text-white shadow-sm ring-1 ring-black/10 disabled:opacity-60 whitespace-nowrap"
                     disabled={permanencesEmailBusy}
                   >
-                    {permanencesEmailBusy ? "Envoi…" : "Envoyer par e‑mail"}
+                    <span className="inline sm:hidden">
+                      {permanencesEmailBusy ? "Envoi…" : "Envoyer"}
+                    </span>
+                    <span className="hidden sm:inline">
+                      {permanencesEmailBusy ? "Envoi…" : "Envoyer par e‑mail"}
+                    </span>
                   </button>
                   <button
                     onClick={() => setPermanencesOpen(false)}

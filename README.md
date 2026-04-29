@@ -59,6 +59,16 @@ SMTP_PASS=...
 SMTP_FROM="StandTalk <no-reply@example.com>"
 ```
 
+## Vérifier que le déploiement est à jour
+
+Pour éviter le “je ne vois aucun changement” à cause du cache, tu peux définir une version publique :
+
+```bash
+NEXT_PUBLIC_APP_VERSION=2026-04-29-1
+```
+
+Elle s’affiche dans l’en-tête de l’app (badge `v...`), ce qui permet de confirmer immédiatement que le bon build est chargé.
+
 ## Structure utile
 
 - `app/page.tsx` : UI (écran unique)

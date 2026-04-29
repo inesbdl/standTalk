@@ -16,6 +16,9 @@ export const metadata: Metadata = {
   title: "StandTalk",
   description:
     "Outil de conversation assistée en temps réel pour stands associatifs (voix→texte, chat, suggestions).",
+  icons: {
+    icon: [{ url: "/icon.svg", type: "image/svg+xml" }],
+  },
 };
 
 export default function RootLayout({

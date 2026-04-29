@@ -5,27 +5,18 @@
     {
       "city": "Bordeaux",
       "place": "Accueil Planning familial",
-      "address": "Adresse à compléter",
+      "address": "19 rue Eugène Leroy, 33800 Bordeaux",
       "schedule": [
-        { "weekday": "Mercredi", "time": "18:00–20:00" },
-        { "weekday": "Jeudi", "time": "13:00–17:00" },
+        { "weekday": "Lundi", "time": "18:00–20:00" },
+        { "weekday": "Mercredi", "time": "14:00–18:00" },
         { "weekday": "Vendredi", "time": "10:00–13:00" }
       ],
-      "notes": "Sur rendez-vous."
-    },
-    {
-      "city": "Mérignac",
-      "place": "Maison de la solidarité",
-      "address": "Adresse à compléter",
-      "schedule": [
-        { "weekday": "Mercredi", "time": "10:00–12:00" }
-      ],
-      "notes": "Appeler avant de se déplacer si possible."
+      "notes": "SAvec ou sans rendez-vous"
     }
   ],
   "contact": {
-    "email": "contact@planning-familial.org",
-    "phone": "+33 0 00 00 00 00"
+    "email": "planningfamilial33@gmail.com",
+    "phone": "05 56 44 00 04"
   },
   "email": {
     "subject": "Permanences Planning familial – Gironde",

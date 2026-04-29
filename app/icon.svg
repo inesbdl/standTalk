@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="StandTalk">
+  <defs>
+    <linearGradient id="g" x1="96" y1="64" x2="416" y2="448" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#e11d48"/>
+      <stop offset="1" stop-color="#dc2626"/>
+    </linearGradient>
+    <linearGradient id="shine" x1="140" y1="90" x2="320" y2="260" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <rect x="48" y="48" width="416" height="416" rx="120" fill="url(#g)"/>
+  <path
+    d="M120 172c38-60 94-92 168-96 54-3 101 11 141 41 9 7 10 20 2 29-7 9-20 11-29 4-32-24-70-35-112-33-60 3-104 28-133 76-6 10-19 13-29 7-10-6-13-19-8-28Z"
+    fill="url(#shine)"
+  />
+
+  <!-- ST side-by-side (no overlap) -->
+  <text
+    x="256"
+    y="332"
+    text-anchor="middle"
+    font-size="210"
+    font-weight="850"
+    letter-spacing="10"
+    font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial"
+    fill="#ffffff"
+    opacity="0.96"
+  >
+    ST
+  </text>
+</svg>
+
