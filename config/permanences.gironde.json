@@ -1,0 +1,36 @@
+{
+  "title": "Permanences – Planning familial (Gironde)",
+  "updatedAt": "2026-04-29",
+  "items": [
+    {
+      "city": "Bordeaux",
+      "place": "Accueil Planning familial",
+      "address": "Adresse à compléter",
+      "schedule": [
+        { "weekday": "Mercredi", "time": "18:00–20:00" },
+        { "weekday": "Jeudi", "time": "13:00–17:00" },
+        { "weekday": "Vendredi", "time": "10:00–13:00" }
+      ],
+      "notes": "Sur rendez-vous."
+    },
+    {
+      "city": "Mérignac",
+      "place": "Maison de la solidarité",
+      "address": "Adresse à compléter",
+      "schedule": [
+        { "weekday": "Mercredi", "time": "10:00–12:00" }
+      ],
+      "notes": "Appeler avant de se déplacer si possible."
+    }
+  ],
+  "contact": {
+    "email": "contact@planning-familial.org",
+    "phone": "+33 0 00 00 00 00"
+  },
+  "email": {
+    "subject": "Permanences Planning familial – Gironde",
+    "intro": "Bonjour,\n\nVoici les permanences du Planning familial en Gironde :\n",
+    "outro": "\n\nBonne journée."
+  }
+}
+

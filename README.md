@@ -1,36 +1,67 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+## StandTalk
 
-## Getting Started
+StandTalk est un **outil de conversation assistée en temps réel** pour les stands associatifs (santé, ONG, services sociaux), conçu pour des échanges rapides, inclusifs et “low-friction”.
 
-First, run the development server:
+### Fonctionnalités (MVP)
+
+- **Voix → texte (équipe)** : Web Speech API (SpeechRecognition) avec mode fallback (texte) si non supporté
+- **Chat texte** : style messagerie, gros texte, une seule page
+- **Suggestions IA** : 3–5 réponses courtes en français, basées sur un **résumé court** (pas d’historique complet) + contexte de stand
+- **Contexte** : champ “Contexte du stand” (ex: *planning familial*) + sujet optionnel
+- **Performance / coût** : anti-spam côté client + **cache mémoire 2 min** côté serveur ; pas de streaming continu
+- **Bonus** : bouton “Répéter” / “Reformuler”, reset conversation, thème clair/sombre + contraste élevé
+
+## Lancer en local
+
+### Prérequis
+
+- Node.js 20+ recommandé
+
+### Installation
+
+```bash
+npm install
+```
+
+### Démarrage
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Puis ouvrir `http://localhost:3000`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Suggestions IA (OpenAI) – optionnel
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Par défaut, l’app tourne en **mode mock** (utile en démo/offline).  
+Pour activer les suggestions OpenAI, créez un fichier `.env.local` à la racine :
 
-## Learn More
+```bash
+OPENAI_API_KEY=...votre_cle...
+OPENAI_MODEL=gpt-4.1-mini
+```
 
-To learn more about Next.js, take a look at the following resources:
+Notes :
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- **Le modèle est optionnel** (défaut : `gpt-4.1-mini`)
+- L’API n’envoie à OpenAI qu’un **résumé court** (contexte + 10 derniers messages max, tronqués puis résumés)
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Envoi d’e‑mail (Permanences) – optionnel
 
-## Deploy on Vercel
+Le bouton “Envoyer par e‑mail” (dans la modale Permanences) envoie un e‑mail **côté serveur** (sans ouvrir le client mail).  
+Pour l’activer, configurez le SMTP dans `.env.local` (ou `.env`) :
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```bash
+SMTP_HOST=smtp.example.com
+SMTP_PORT=587
+SMTP_USER=...
+SMTP_PASS=...
+SMTP_FROM="StandTalk <no-reply@example.com>"
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Structure utile
+
+- `app/page.tsx` : UI (écran unique)
+- `app/api/suggestions/route.ts` : endpoint suggestions (cache + OpenAI/mock)
+- `lib/suggestionCache.ts` : cache mémoire simple (TTL)
+

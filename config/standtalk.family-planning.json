@@ -1,0 +1,84 @@
+{
+  "standContext": "Stand associatif de planning familial (information, prévention, orientation).",
+  "styleGuidelines": [
+    "Réponses courtes, simples, bienveillantes, en français.",
+    "Une question à la fois. Proposer des options (sur place / lien / RDV).",
+    "Ne pas faire de diagnostic médical. Orienter vers un professionnel si besoin.",
+    "Respecter la confidentialité et le consentement."
+  ],
+  "quickReplies": [
+    "Pouvez-vous répéter, s’il vous plaît ?",
+    "Je n’ai pas bien compris. Pouvez-vous reformuler ?",
+    "Vous préférez une réponse rapide maintenant, ou un contact à emporter ?"
+  ],
+  "suggestionTemplates": [
+    "D’accord. Vous cherchez plutôt de l’info, une orientation, ou un rendez-vous ?",
+    "Je peux vous présenter les options, puis on choisit ce qui vous convient.",
+    "Côté confidentialité : on peut en parler discrètement, et rien n’est enregistré chez nous.",
+    "Vous préférez une réponse rapide maintenant, ou un document / lien à emporter ?",
+    "Si vous voulez, je vous indique où aller et comment prendre rendez-vous."
+  ],
+  "themes": [
+    {
+      "id": "contraception",
+      "label": "Contraception",
+      "suggestions": [
+        "Vous cherchez une méthode pour éviter une grossesse, ou un ajustement de méthode actuelle ?",
+        "Je peux vous présenter les options (pilule, implant, DIU, préservatifs) et on voit ce qui vous convient.",
+        "Vous avez une contrainte particulière (douleurs, effets indésirables, oubli, budget, discrétion) ?",
+        "Si vous voulez, je vous indique où prendre rendez-vous et comment ça se passe."
+      ]
+    },
+    {
+      "id": "ist",
+      "label": "IST / prévention",
+      "suggestions": [
+        "Vous voulez plutôt de l’info prévention, un dépistage, ou une situation urgente ?",
+        "On peut parler préservatifs, dépistage, et prévention (y compris après un risque).",
+        "Avez-vous eu un risque récent (date approximative) ?",
+        "Si besoin, je vous oriente vers un lieu de dépistage / consultation."
+      ]
+    },
+    {
+      "id": "grossesse",
+      "label": "Grossesse (questions / options)",
+      "suggestions": [
+        "Vous préférez en parler en termes d’informations, de soutien, ou d’orientation vers un rendez-vous ?",
+        "On peut aborder les options et les délais, sans jugement, et à votre rythme.",
+        "Est-ce que c’est urgent (dates / symptômes) ?",
+        "Je peux vous dire où aller et comment prendre rendez-vous."
+      ]
+    },
+    {
+      "id": "violences",
+      "label": "Violences / consentement",
+      "suggestions": [
+        "Merci d’en parler. Est-ce que vous êtes en sécurité là, maintenant ?",
+        "Vous voulez une écoute, des infos, ou une orientation vers un lieu d’aide ?",
+        "On peut rester sur du discret et du pratique (contacts, démarches, soins).",
+        "Si vous le souhaitez, je vous donne des ressources adaptées et proches."
+      ]
+    },
+    {
+      "id": "rdv",
+      "label": "Rendez-vous / accès",
+      "suggestions": [
+        "Vous cherchez un lieu, des horaires, ou comment prendre rendez-vous ?",
+        "Je peux vous indiquer l’adresse, les créneaux, et les documents éventuels.",
+        "Vous êtes plutôt sur Bordeaux / Mérignac ou ailleurs en Gironde ?",
+        "Vous préférez une info rapide maintenant ou un message à emporter (mail) ?"
+      ]
+    },
+    {
+      "id": "autre",
+      "label": "Autre / je ne sais pas",
+      "suggestions": [
+        "D’accord. En une phrase, de quoi avez-vous besoin aujourd’hui ?",
+        "Vous préférez une réponse rapide maintenant, ou une orientation (lieu / RDV) ?",
+        "On peut clarifier ensemble, sans détails si vous préférez.",
+        "Je peux aussi vous donner un contact à emporter."
+      ]
+    }
+  ]
+}
+
